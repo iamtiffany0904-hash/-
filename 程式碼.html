@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大地之音：音樂靈魂觀測站 | Earth Music Soul Quiz</title>
+    <style>
+        /* 1. 溫馨大地色系與現代網頁設定 */
+        :root {
+            --bg-color: #1e1916;       /* 深焙茶褐黑，沉穩溫暖 */
+            --card-bg: #29221e;        /* 大地木質暗褐 */
+            --text-main: #f5eedc;      /* 溫潤的燕麥奶白 */
+            --text-muted: #9c8e82;     /* 暮光暖灰 */
+            --accent-gold: #dfa86c;    /* 盛開菊花的焙茶金 */
+            --accent-warm: #c87a4b;    /* 溫馨的落葉陶橘 */
+            --border-color: #3d332e;   /* 溫和的泥土碳線 */
+            --btn-hover: #382e28;      /* 按鈕懸停深色 */
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between; 
+            align-items: center;
+            overflow-x: hidden;
+            background-image: radial-gradient(circle at 50% 50%, #2e241f 0%, #1e1916 100%);
+        }
+
+        /* 主遊戲包裝容器 */
+        .quiz-wrapper {
+            width: 100%;
+            max-width: 460px;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: auto;
+            margin-bottom: auto;
+        }
+
+        /* 頂部進度條與菊花小彩蛋 */
+        .progress-container {
+            position: relative;
+            width: 100%;
+            max-width: 380px;
+            height: 30px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: var(--border-color);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-warm), var(--accent-gold));
+            border-radius: 3px;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* 進度條上的小菊花 */
+        .chrysanthemum-icon {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 30px;
+            height: 30px;
+            margin-left: -15px; 
+            background: var(--accent-gold);
+            clip-path: polygon(50% 0%, 61% 20%, 83% 10%, 75% 33%, 98% 35%, 80% 50%, 98% 65%, 75% 67%, 83% 90%, 61% 80%, 50% 100%, 39% 80%, 17% 90%, 25% 67%, 2% 65%, 20% 50%, 2% 35%, 25% 33%, 17% 10%, 39% 20%);
+            transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.4s ease;
+            filter: drop-shadow(0 2px 5px rgba(0,0,0,0.3));
+        }
+
+        /* 2. 字卡疊放容器 */
+        .cards-box {
+            position: relative;
+            width: 100%;
+            height: 480px; 
+        }
+
+        .card {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 32px 26px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.95) translateY(15px);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1) translateY(0);
+            z-index: 10;
+        }
+
+        .card.exit {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateX(-100px) translateY(-10px) rotate(-4deg);
+            z-index: 1;
+        }
+
+        .card-header {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            letter-spacing: 2px;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            font-weight: 500;
+        }
+
+        .card-question {
+            font-size: 1.2rem;
+            font-weight: 600;
+            line-height: 1.6;
+            margin-bottom: auto; 
+            color: var(--text-main);
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .option-btn {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            padding: 14px 18px;
+            border-radius: 14px;
+            color: #e5dac9;
+            font-size: 0.9rem;
+            text-align: left;
+            cursor: pointer;
+            line-height: 1.4;
+            transition: all 0.25s ease;
+        }
+
+        .option-btn:hover {
+            background: var(--btn-hover);
+            border-color: var(--accent-gold);
+            color: var(--text-main);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* 4. 結果頁面樣式 */
+        .result-panel {
+            display: none;
+            width: 100%;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 40px 24px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            animation: cardFadeIn 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        .deco-flower {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            background: var(--accent-gold);
+            clip-path: polygon(50% 0%, 61% 20%, 83% 10%, 75% 33%, 98% 35%, 80% 50%, 98% 65%, 75% 67%, 83% 90%, 61% 80%, 50% 100%, 39% 80%, 17% 90%, 25% 67%, 2% 65%, 20% 50%, 2% 35%, 25% 33%, 17% 10%, 39% 20%);
+            margin-bottom: 20px;
+            opacity: 0.8;
+        }
+
+        .result-badge {
+            font-size: 0.85rem;
+            color: var(--accent-gold);
+            letter-spacing: 4px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .result-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 24px;
+            line-height: 1.4;
+        }
+
+        .result-content {
+            font-size: 0.95rem;
+            line-height: 1.8;
+            color: #d8cdbd;
+            background: rgba(0, 0, 0, 0.15);
+            padding: 22px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+            text-align: left;
+            margin-bottom: 24px; 
+        }
+
+        /* ─── ✨ 新增：音樂範本播放卡片樣式 ✨ ─── */
+        .music-template-card {
+            background: #201a17;
+            border: 1px dashed var(--accent-gold);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            text-align: center;
+        }
+
+        .music-info {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .music-title-tag {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-top: 4px;
+        }
+
+        .music-play-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(223, 168, 108, 0.1);
+            border: 1px solid var(--accent-gold);
+            color: var(--accent-gold);
+            padding: 10px 20px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.25s ease;
+        }
+
+        .music-play-link:hover {
+            background: var(--accent-gold);
+            color: var(--bg-color);
+            transform: translateY(-2px);
+        }
+
+        .restart-btn {
+            background: linear-gradient(135deg, var(--accent-warm), var(--accent-gold));
+            color: #1e1916; 
+            border: none;
+            padding: 16px 32px;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 50px; 
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(223, 168, 108, 0.2);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            letter-spacing: 2px;
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 8px 25px rgba(223, 168, 108, 0.4);
+        }
+
+        /* FOOTER 專屬網頁樣式 */
+        .site-footer {
+            width: 100%;
+            padding: 24px 20px;
+            border-top: 1px solid var(--border-color);
+            background: rgba(29, 23, 20, 0.8);
+            backdrop-filter: blur(5px);
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .footer-decor {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            background: var(--text-muted);
+            clip-path: polygon(50% 0%, 61% 20%, 83% 10%, 75% 33%, 98% 35%, 80% 50%, 98% 65%, 75% 67%, 83% 90%, 61% 80%, 50% 100%, 39% 80%, 17% 90%, 25% 67%, 2% 65%, 20% 50%, 2% 35%, 25% 33%, 17% 10%, 39% 20%);
+            opacity: 0.5;
+            animation: slowRotate 12s linear infinite;
+        }
+
+        .footer-links {
+            margin-top: 4px;
+        }
+
+        .footer-links a {
+            color: var(--accent-gold);
+            text-decoration: none;
+            margin: 0 8px;
+            transition: color 0.2s ease;
+            opacity: 0.8;
+        }
+
+        .footer-links a:hover {
+            color: var(--text-main);
+            text-decoration: underline;
+            opacity: 1;
+        }
+
+        @keyframes slowRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes cardFadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-wrapper">
+        <!-- 頂部進度條與小菊花 -->
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-track">
+                <div class="progress-fill" id="progressBar"></div>
+            </div>
+            <div class="chrysanthemum-icon" id="flowerIcon"></div>
+        </div>
+
+        <!-- 字卡放置區 -->
+        <div class="cards-box" id="quizContainer">
+            <!-- JavaScript 會在這裡動態產生 20 張三選一字卡 -->
+        </div>
+
+        <!-- 結果展示區 -->
+        <div class="result-panel" id="resultPanel">
+            <div class="deco-flower"></div>
+            <div class="result-badge">YOUR EARTH MUSIC SOUL</div>
+            <div class="result-title" id="resultTitle">大地的呼響</div>
+            <div class="result-content" id="resultContent">正在為您讀取音樂靈魂結果...</div>
+            
+            <!-- ✨ 新增：動態音樂推薦區塊 ✨ -->
+            <div class="music-template-card" id="musicTemplate">
+                <!-- 透過 JS 注入內容 -->
+            </div>
+
+            <button class="restart-btn" onclick="restartQuiz()">🍂 重新觀測靈魂</button>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div>
+            <span class="footer-decor"></span> 
+            © 2026 大地之音：音樂靈魂觀測站. All Rights Reserved.
+        </div>
+        <div class="footer-links">
+            <a href="#">關於測驗</a> | 
+            <a href="#">聯絡我們</a> | 
+            <a href="#">大地音樂祭</a>
+        </div>
+    </footer>
+
+    <script>
+        // ==================== 1. 20題數據定義 ====================
+        const questions = [
+            { id: 1, axis: 'X', text: "深夜獨自走在深秋的街頭，你的步伐通常是？", descA: "不自覺放慢，細細感受晚風與落葉的沙沙聲", descB: "時快時慢，隨心所欲地配合當下的街景與心情", descC: "踩著明快的節拍，沉浸於環境與步伐的震動中" },
+            { id: 2, axis: 'X', text: "好不容易迎來了完全空閒的週末，你最想？", descA: "窩在暖黃燈光的房間或木質咖啡廳裡靜靜充電", descB: "隨意去附近散個步、翻翻書，沒有特定的行程安排", descC: "動身前往現場演出、戶外音樂祭或投入熱鬧聚會" },
+            { id: 3, axis: 'X', text: "當生活塞滿壓力需要釋放時，你直覺會想聽？", descA: "極簡、溫柔，能輕輕安撫疲憊神經的舒緩旋律", descB: "隨機播放歌單，讓聲音交織成背景陪伴就好", descC: "節奏感強烈、能一起跟著搖擺的重拍或動態旋律" },
+            { id: 4, axis: 'X', text: "規劃一場屬於你的旅行，理想的步調是？", descA: "花上一整個下午，只坐在老樹下看著光影發呆", descB: "挑選幾個主要的景點，剩下的時間邊走邊看", descC: "行程規劃緊湊充實，把想探索的祕境全部塞滿" },
+            { id: 5, axis: 'X', text: "推開咖啡廳的木門，你直覺會選擇哪裡的座位？", descA: "角落隱密、亮著微弱黃光、能縮著身子的沙發區", descB: "店中央的普通方桌，既不顯眼也能隱入環境中", descC: "能看見街景大片窗戶、視野開闊且流動感強的位置" },
+            { id: 6, axis: 'X', text: "當你專注於手邊的工作或閱讀時，背景音樂的音量是？", descA: "若有似無，如同森林裡的環境音般當作微弱陪伴", descB: "適中的音量，剛好可以蓋過日常生活雜音的程度", descC: "開得非常飽滿，將自己與外界的干擾完全隔絕" },
+            { id: 7, axis: 'X', text: "看一部史詩電影時，哪種畫面更讓你深深著迷？", descA: "富有詩意的慢鏡頭、大自然意境與細膩的心靈博弈", descB: "文戲與武戲交織得宜，在劇情中平穩推進的段落", descC: "流暢刺激的動作場面、充滿視覺衝擊的大型戰鬥" },
+            { id: 8, axis: 'X', text: "如果要把你當下的心跳頻率比喻成一種大地聲音，那是？", descA: "清晨山谷裡，泉水規律滴落岩石的清脆聲", descB: "微風拂過林間，樹葉規律且細碎的摩擦波動", descC: "驟雨將至，遠方群山傳來滾滾的低沉雷鳴" },
+            { id: 9, axis: 'X', text: "在顛簸的公車或捷運火車上，你的常態是？", descA: "靜靜看著窗外倒退的風景，順便放空或補眠", descB: "滑著通訊軟體、看看新聞，漫無目的地打發時間", descC: "手指隨著耳機裡的律動輕輕敲擊，尋找音樂節拍" },
+            { id: 10, axis: 'X', text: "你如何看待空間裡「完全的安靜」？", descA: "那是一種不可多得的享受，能聽見內心的聲音", descB: "覺得無所謂，有沒有聲音都不會太影響當下狀態", descC: "會感到一絲不易察覺的空洞，總想找些聲音填補" },
+            { id: 11, axis: 'Y', text: "在秋末的荒野中有一朵獨自盛開的野菊，你直覺它會是什麼顏色？", descA: "經歷過風霜、深沉雋永的深焙茶褐", descB: "介於兩者之間、樸實自然且帶點低調的泥土色", descC: "沐浴在秋日暖陽下、散發微光的焙茶金" },
+            { id: 12, axis: 'Y', text: "如果為自己的內心挑選一種視覺風格，你更喜歡？", descA: "冷調的泥土碳線、哥德式極簡、帶有殘缺美的廢墟風", descB: "實用舒服、色調柔和且沒有過多裝飾的極簡居家風", descC: "溫暖的手工木質調、長慢綠意植物與乾枯落葉的暖陽感" },
+            { id: 13, axis: 'Y', text: "讀到哪一類的歌詞時，你最容易產生靈魂共鳴？", descA: "探討生命的孤獨、深刻的痛苦與人性陰暗面的反思", descB: "平鋪直敘、描寫生活日常軌跡或客觀紀錄的文字", descC: "細細描繪日常生活的小美好、大自然的治癒與溫柔" },
+            { id: 14, axis: 'Y', text: "如果大地能賦予你一種超能力，你希望是？", descA: "能與影子融為一體，夜行於無形之中的靜謐力量", descB: "能感知周遭氣壓與天氣變化，提前與環境同步", descC: "能讓枯萎的植物瞬間甦醒，自由操控植物生長" },
+            { id: 15, axis: 'Y', text: "走進一間能讓你徹底放鬆的空間，你希望它的採光是？", descA: "只有微弱植物蠟燭、暗影幢幢的地下神祕密室", descB: "柔和明亮的日光燈，明暗適中且視線清晰的空間", descC: "掛著暖橙色串燈、點綴著大量乾燥花草的溫馨茶館" },
+            { id: 16, axis: 'Y', text: "哪種天氣最能激發你內心的靈感或情緒？", descA: "濃霧瀰漫、陰雨綿綿，將整個世界蒙上灰紗的日子", descB: "微陰無雨、氣溫舒適，帶有一點涼爽微風的天氣", descC: "清晨柔和的陽光透過百葉窗，在地板曬出線條的時刻" },
+            { id: 17, axis: 'Y', text: "打開衣櫃，你最常穿出門的服裝顏色色調是？", descA: "低調百搭的純黑、石炭灰或深冷色系", descB: "隨性的牛仔藍、中間調性的卡其或混灰色系", descC: "舒適柔和的燕麥色、純白或柔暖的大地色" },
+            { id: 18, axis: 'Y', text: "關於心目中的理想世界，你的潛意識想像更接近？", descA: "洗盡鉛華後的荒涼末日，帶著一絲清冷與秩序重建", descB: "科技與自然平衡發展，井然有序的現代綠意都市", descC: "回歸自然萬物，充滿生機、與樹木共生的溫馨部落" },
+            { id: 19, axis: 'Y', text: "欣賞藝術品時，哪種特質最能打動你的靈魂？", descA: "厚重、帶著壓抑與震撼力，引人深刻反思的哲思藝術", descB: "線條流暢、對稱工整，讓人心情感到平靜的幾何構造", descC: "筆觸溫暖、色彩和諧，能瞬間撫平焦躁的療癒系作品" },
+            { id: 20, axis: 'Y', text: "如果將你的音樂品味具象化成一座城鎮，那會是？", descA: "清晨充滿霧氣、被雨水洗刷的古老石磚歐風街道", descB: "寬闊自由、四通八達且充滿多元風格的現代市中心", descC: "黃昏時刻、開滿溫馨陶藝與獨立書店的京都町家巷弄" }
+        ];
+
+        // ==================== 2. 狀態管理 ====================
+        let currentIdx = 0;
+        let scoreX = 0; 
+        let scoreY = 0; 
+
+        const quizContainer = document.getElementById('quizContainer');
+        const progressBar = document.getElementById('progressBar');
+        const flowerIcon = document.getElementById('flowerIcon');
+        const resultPanel = document.getElementById('resultPanel');
+        const progressContainer = document.getElementById('progressContainer');
+        const musicTemplate = document.getElementById('musicTemplate');
+
+        // ==================== 3. 初始化並渲染字卡 ====================
+        function initQuiz() {
+            quizContainer.innerHTML = ''; 
+            questions.forEach((q, index) => {
+                const card = document.createElement('div');
+                card.className = `card ${index === 0 ? 'active' : ''}`;
+                card.id = `card-${index}`;
+
+                card.innerHTML = `
+                    <div class="card-header">🍂 Explore ${index + 1} / ${questions.length}</div>
+                    <div class="card-question">${q.text}</div>
+                    <div class="options-list">
+                        <button class="option-btn" onclick="handleAnswer(${index}, -1)">${q.descA}</button>
+                        <button class="option-btn" onclick="handleAnswer(${index}, 0)">${q.descB}</button>
+                        <button class="option-btn" onclick="handleAnswer(${index}, 1)">${q.descC}</button>
+                    </div>
+                `;
+                quizContainer.appendChild(card);
+            });
+            updateProgress();
+        }
+
+        // ==================== 4. 切換卡片邏輯 ====================
+        window.handleAnswer = function(index, value) {
+            const currentCard = document.getElementById(`card-${index}`);
+            const q = questions[index];
+
+            if (q.axis === 'X') {
+                scoreX += value;
+            } else if (q.axis === 'Y') {
+                scoreY += value;
+            }
+
+            currentCard.classList.remove('active');
+            currentCard.classList.add('exit');
+
+            currentIdx++;
+
+            if (currentIdx < questions.length) {
+                const nextCard = document.getElementById(`card-${currentIdx}`);
+                setTimeout(() => {
+                    nextCard.classList.add('active');
+                }, 150);
+                updateProgress();
+            } else {
+                setTimeout(() => {
+                    showResult();
+                }, 500);
+            }
+        }
+
+        function updateProgress() {
+            const percent = (currentIdx / questions.length) * 100;
+            progressBar.style.width = `${percent}%`;
+            flowerIcon.style.left = `${percent}%`;
+            flowerIcon.style.transform = `rotate(${currentIdx * 18}deg)`;
+        }
+
+        // ==================== 5. 輸出結果與對應音樂連結 ====================
+        function showResult() {
+            progressContainer.style.display = 'none';
+            quizContainer.style.display = 'none';
+
+            let title = "";
+            let content = "";
+            let sampleMusic = {};
+
+            // 根據分數範圍判斷 4 種結果與音樂範本（使用精挑細選的 YouTube 音樂風格關鍵字與網址）
+            if (scoreX >= 0 && scoreY >= 0) {
+                title = "「向陽秋菊」<br><span style='font-size:1.1rem; color:var(--accent-gold);'>Acoustic Pop & Indie Rock</span>";
+                content = "您的音樂靈魂像是一抹沐浴在煦日下的金色秋菊，充滿了溫暖的大地生命力。您喜歡節奏清晰、旋律輕快卻不刺耳的音樂。清脆的木吉他刷弦、輕盈和諧的器樂交織，能瞬間點亮您的心情。您對生活抱有熱情，擅長在富溫度的朝氣旋律中，找到與世界共鳴的步伐。";
+                sampleMusic = {
+                    tag: "🌿 陽光開朗的木吉他與獨立搖滾",
+                    name: "Boy Pablo / Sunset Rollercoaster 風格曲目",
+                    url: "https://www.youtube.com/results?search_query=Indie+Pop+Acoustic+Rock+Playlist"
+                };
+            } else if (scoreX >= 0 && scoreY < 0) {
+                title = "「暗夜岩流」<br><span style='font-size:1.1rem; color:var(--accent-gold);'>Classic Rock & Alternative</span>";
+                content = "您的音樂靈魂深沉、厚重而蘊含驚人的爆發力。您偏好有條理、結構嚴謹且充滿力道的傳統器樂演奏。雖然披著一層反叛與探尋生命陰暗面的硬派色調，但您的內心無比真實。在電吉他音牆與沉穩貝斯的包裹下，您能在高能量的搖滾節奏中釋放壓力，找到最酷、最純粹的平靜。";
+                sampleMusic = {
+                    tag: "🔥 充滿靈魂力量的經典油漬搖滾與另類器樂",
+                    name: "Nirvana / Radiohead / 經典搖滾風格",
+                    url: "https://www.youtube.com/results?search_query=Classic+Alternative+Rock+Playlist"
+                };
+            } else if (scoreX < 0 && scoreY < 0) {
+                title = "「深谷幽菊」<br><span style='font-size:1.1rem; color:var(--accent-gold);'>Dark Ambient & Acoustic Folk</span>";
+                content = "您的音樂靈魂如同深夜雨中在深谷獨自綻放的幽菊，溫柔、深邃且極度享受與自己靈魂獨處的時光。您偏愛低BPM（慢速）、略帶憂鬱和哲思色彩的純粹旋律。一把木吉他的指彈或是一架老鋼琴的深夜低吟最能觸動您。您不需要熱鬧的喧囂，深夜的安靜與純淨的氛圍就是您最優雅、最溫馨的避難所。";
+                sampleMusic = {
+                    tag: "🌙 深夜修復靈魂的極簡鋼琴與迷幻民謠",
+                    name: "Cigarettes After Sex / 冰島極簡風格",
+                    url: "https://www.youtube.com/results?search_query=Dark+Ambient+Acoustic+Folk"
+                };
+            } else {
+                title = "「秋日微風」<br><span style='font-size:1.1rem; color:var(--accent-gold);'>Lo-Fi Chillhop & Cafe Jazz</span>";
+                content = "您的音樂靈魂散發著慵懶、舒適與滿滿的大地鬆弛感。您非常喜歡放鬆的慢速節奏，搭配上溫暖的黑膠唱片沙沙聲（Lo-Fi）。對您來說，音樂就像冬日裡的一杯熱烘焙茶，或是一抹帶有燕麥奶香的微風。不需要過於複雜，舒服、治癒、帶點復古懷舊的微醺感最對您的味。";
+                sampleMusic = {
+                    tag: "☕ 慵懶鬆弛的黑膠 Lo-Fi 與咖啡廳爵士",
+                    name: "Lofi Girl / Chillhop 經典暖調選樂",
+                    url: "https://www.youtube.com/results?search_query=Lofi+Chillhop+Cafe+Jazz"
+                };
+            }
+
+            // 注入文字
+            document.getElementById('resultTitle').innerHTML = title;
+            document.getElementById('resultContent').innerText = content;
+
+            // ✨ 動態生成音樂播放範本字卡
+            musicTemplate.innerHTML = `
+                <div class="music-info">
+                    <span>💡 觀測站為您的靈魂推薦音樂範本：</span>
+                    <div class="music-title-tag">${sampleMusic.tag}</div>
+                    <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">範本風格：${sampleMusic.name}</div>
+                </div>
+                <a href="${sampleMusic.url}" target="_blank" class="music-play-link">
+                    🎵 點擊聆聽靈魂共鳴曲
+                </a>
+            `;
+
+            resultPanel.style.display = 'block';
+        }
+
+        window.restartQuiz = function() {
+            currentIdx = 0;
+            scoreX = 0;
+            scoreY = 0;
+
+            resultPanel.style.display = 'none';
+            progressContainer.style.display = 'flex';
+            quizContainer.style.display = 'block';
+
+            initQuiz();
+        }
+
+        // 啟動專案
+        initQuiz();
+    </script>
+</body>
+</html>
